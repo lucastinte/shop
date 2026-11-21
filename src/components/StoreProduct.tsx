@@ -4,7 +4,7 @@ import type { Item } from '../types';
 import { useCart } from '../contexts/CartContext';
 import { getWhatsAppUrl, STORE_CONFIG, normKey, sedeDe } from '../config/storeConfig';
 import FormattedDescription from './FormattedDescription';
-import { ProductCard } from './ProductCard';
+import { ProductCard, groupPublicItems, type StoreEntry } from './ProductCard';
 import { SiteFooter, SiteHeader, TopStrip, WhatsAppIcon } from './SiteChrome';
 import CartDrawer, { QtyStepper } from './CartDrawer';
 import EntregaJujuy, { ENTREGA_INICIAL, RetiroSede, entregaMensaje, esDeSedeJujuy, retiroSedeMensaje, type Entrega } from './EntregaJujuy';
@@ -147,7 +147,7 @@ export default function StoreProduct({ id }: { id: string }) {
 
     const [item, setItem] = useState<Item | null>(null);
     const [variants, setVariants] = useState<Item[]>([]);
-    const [related, setRelated] = useState<Item[]>([]);
+    const [related, setRelated] = useState<StoreEntry[]>([]);
     const [loading, setLoading] = useState(true);
     const [notFound, setNotFound] = useState(false);
 
@@ -191,21 +191,12 @@ export default function StoreProduct({ id }: { id: string }) {
                 // Cargar relacionados
                 const filtered = allPublic.filter(i => i.id !== data.id && !siblingIds.has(i.id) && (data.storeGroup ? i.storeGroup !== data.storeGroup : true));
 
-                let matches = filtered.filter(i => i.category && i.category === data.category);
-                if (matches.length < 4) {
-                    const rest = filtered.filter(i => !matches.find(m => m.id === i.id));
-                    matches = [...matches, ...rest];
-                }
-
-                const groupedMap = new Map<string, Item>();
-                for (const m of matches) {
-                    const groupKey = m.storeGroup ? m.storeGroup.trim().toLowerCase() : m.id;
-                    if (!groupedMap.has(groupKey)) {
-                        groupedMap.set(groupKey, m);
-                    }
-                }
-
-                setRelated(Array.from(groupedMap.values()).slice(0, 4));
+                // Agrupados igual que en el catálogo (mismo nombre, grupo o título):
+                // agrupando solo por grupo de tienda, dos tandas del mismo producto
+                // salían como dos tarjetas, cada una con "última unidad".
+                const entries = groupPublicItems(filtered);
+                const sameCategory = (e: StoreEntry) => e.variants.some(v => v.category && v.category === data.category);
+                setRelated([...entries.filter(sameCategory), ...entries.filter(e => !sameCategory(e))].slice(0, 4));
             })
             .catch(() => setNotFound(true))
             .finally(() => setLoading(false));
@@ -789,9 +780,9 @@ export default function StoreProduct({ id }: { id: string }) {
                             </a>
                         </div>
                         <ul className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                            {related.map(r => (
-                                <li key={r.id} className="flex">
-                                    <ProductCard entry={{ rep: r, variants: [r] }} />
+                            {related.map(entry => (
+                                <li key={entry.rep.id} className="flex">
+                                    <ProductCard entry={entry} />
                                 </li>
                             ))}
                         </ul>

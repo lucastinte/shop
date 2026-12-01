@@ -3,8 +3,8 @@ export const STORE_CONFIG = {
   defaultWhatsApp: '5493885925942', // Código de país 549 + área 388 + 5925942
   /** Puntos de retiro y horario de atención (franja superior, portada, pie y ficha) */
   sedes: [
-    { nombre: 'San Salvador de Jujuy', horario: '10 a 12 hs y 19 a 22 hs', direccion: 'Calle 7 de Agosto 350' },
-    { nombre: 'Abra Pampa', horario: 'Por la tarde', direccion: 'Lavalle 253, Barrio 23 de Agosto' },
+    { nombre: 'San Salvador de Jujuy', horario: '10 a 12 hs y 19 a 22 hs', direccion: 'Barrio Coronel Arias, cerca de Av. Presidente Perón' },
+    { nombre: 'Abra Pampa', horario: 'Por la tarde', direccion: 'Barrio 23 de Agosto' },
   ] as Sede[],
 };
 
@@ -24,7 +24,8 @@ export interface Sede {
 export const RETIRO_JUJUY = {
   activo: true,
   sede: 'San Salvador de Jujuy',
-  direccion: 'Calle 7 de Agosto 350',
+  // Solo el barrio: la dirección exacta se pasa por WhatsApp
+  direccion: 'Barrio Coronel Arias, cerca de Av. Presidente Perón',
   ciudad: 'San Salvador de Jujuy',
   franjas: ['10 a 12 hs', '19 a 22 hs'],
 };

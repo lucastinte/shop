@@ -112,7 +112,7 @@ export default function EntregaJujuy({ value, onChange, alcance, idPrefix }: Pro
                 onSelect={() => set({ modo: 'cadete' })}
                 icon={<Bike className="w-5 h-5" aria-hidden="true" />}
                 titulo="Mando un cadete o Uber"
-                detalle="Lo pedís vos, desde esta dirección hasta la tuya. Nosotros no hacemos el envío."
+                detalle="Lo pedís vos; te pasamos la dirección exacta por WhatsApp. Nosotros no hacemos el envío."
             />
 
             {value.modo === 'cadete' && (

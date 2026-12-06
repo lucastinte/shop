@@ -455,8 +455,9 @@ export default function StoreProduct({ id }: { id: string }) {
                     {/* GALERÍA */}
                     <div className="md:col-span-7 md:sticky md:top-24 flex flex-col gap-3">
                         <div
-                            className={`relative flex items-center justify-center border border-line rounded-[2px] overflow-hidden group/viewer ${activeUrl && !mainImgError ? 'bg-white' : 'bg-surface'}`}
-                            style={{ minHeight: '280px', maxHeight: '72vh' }}
+                            className={`relative w-full aspect-square flex items-center justify-center border border-line rounded-[2px] overflow-hidden group/viewer ${activeUrl && !mainImgError ? 'bg-white' : 'bg-surface'}`}
+                            // Tamaño fijo: cada foto se acomoda adentro sin cambiar el alto de la caja
+                            style={{ maxHeight: '72vh' }}
                         >
                             <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-2 pointer-events-none">
                                 <span className={`label-mono px-2 py-1 ${conditionChip[currentCondition] || conditionChip.nuevo}`}>
@@ -473,7 +474,7 @@ export default function StoreProduct({ id }: { id: string }) {
                                         key={activeUrl}
                                         src={activeUrl}
                                         alt={title}
-                                        className="w-full h-auto max-h-[72vh] object-contain p-4 sm:p-8 select-none"
+                                        className="absolute inset-0 w-full h-full object-contain p-4 sm:p-8 select-none"
                                         onError={() => setMainImgError(true)}
                                     />
 
@@ -511,7 +512,7 @@ export default function StoreProduct({ id }: { id: string }) {
                                     </button>
                                 </>
                             ) : (
-                                <div className="w-full aspect-square">
+                                <div className="absolute inset-0">
                                     <ImagePlaceholder />
                                 </div>
                             )}

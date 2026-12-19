@@ -9,6 +9,7 @@ import { iconForCategory } from '../lib/categoryIcon';
 import { capitalize, conditionLabel, formatPrice, priceOf } from '../lib/format';
 import { getWhatsAppUrl, SEDES_TEXT, type HeroBanner } from '../config/storeConfig';
 import HeroBanners from './HeroBanners';
+import Comparativa from './Comparativa';
 
 function scrollToCatalog() {
     document.getElementById('catalogo')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -111,12 +112,13 @@ export default function Store() {
     const inStockCount = allEntries.filter(e => entryStock(e) > 0).length;
 
     // Botón del banner: busca el producto; si no hay coincidencias, solo baja al catálogo
-    const handleBannerCta = (b: HeroBanner) => {
-        const q = b.query.toLowerCase();
+    const verQuery = (query: string) => {
+        const q = query.toLowerCase();
         const hasMatch = items.some(i => `${i.productName} ${i.storeTitle || ''}`.toLowerCase().includes(q));
-        if (hasMatch) setSearch(b.query);
+        if (hasMatch) setSearch(query);
         requestAnimationFrame(scrollToCatalog);
     };
+    const handleBannerCta = (b: HeroBanner) => verQuery(b.query);
 
     const searchBox = (
         <form
@@ -417,6 +419,8 @@ export default function Store() {
                     )}
                 </div>
             </main>
+
+            {browsing && <Comparativa onVer={verQuery} />}
 
             {browsing && <HowToBuy />}
 

@@ -80,6 +80,73 @@ export const HERO_BANNERS: HeroBanner[] = [
   },
 ];
 
+export interface Comparativa {
+  id: string;
+  kicker: string;
+  title: string;
+  /** Frase corta de para quién es */
+  ideal: string;
+  /** Búsqueda que se aplica al tocar "Ver en el catálogo" */
+  query: string;
+  /** Link de video (YouTube, TikTok, Instagram o .mp4). Vacío = no se muestra */
+  video?: string;
+  destacado?: boolean;
+  datos: { label: string; valor: string }[];
+}
+
+/**
+ * Sección "¿Cuál te conviene?" de la portada. Editá los textos acá.
+ * Para sumar un video, pegá el link en `video`.
+ */
+export const COMPARATIVA: Comparativa[] = [
+  {
+    id: 'car-pack-mini-x',
+    kicker: 'Car Pack',
+    title: 'Starlink Mini X',
+    ideal: 'Para viajar: liviana, se enchufa al 12 V del auto y tiene el WiFi incorporado.',
+    query: 'car pack',
+    video: '',
+    destacado: true,
+    datos: [
+      { label: 'Tamaño', valor: '30 × 26 cm · 1,1 kg' },
+      { label: 'Router WiFi', valor: 'Incorporado en la antena' },
+      { label: 'Consumo', valor: '25 a 40 W' },
+      { label: 'En el auto', valor: 'Directo al 12 V con su adaptador' },
+      { label: 'Ideal para', valor: 'Ruta, camioneta, camping' },
+    ],
+  },
+  {
+    id: 'car-pack-v4',
+    kicker: 'Car Pack',
+    title: 'Starlink V4',
+    ideal: 'Más antena y más alcance de WiFi: para casa de campo, obra o vehículo grande.',
+    query: 'car pack',
+    video: '',
+    datos: [
+      { label: 'Tamaño', valor: '59 × 38 cm · 2,9 kg' },
+      { label: 'Router WiFi', valor: 'Aparte (viene incluido)' },
+      { label: 'Consumo', valor: '75 a 100 W' },
+      { label: 'En el auto', valor: 'Con su adaptador, necesita más batería' },
+      { label: 'Ideal para', valor: 'Varios equipos conectados a la vez' },
+    ],
+  },
+  {
+    id: 'solo-mini',
+    kicker: 'Solo la antena',
+    title: 'Starlink Mini',
+    ideal: 'Si la vas a usar en casa o con power bank. El kit del auto lo podés sumar después.',
+    query: 'mini',
+    video: '',
+    datos: [
+      { label: 'Tamaño', valor: '30 × 26 cm · 1,1 kg' },
+      { label: 'Router WiFi', valor: 'Incorporado en la antena' },
+      { label: 'Consumo', valor: '25 a 40 W' },
+      { label: 'Alimentación', valor: 'Cargador de pared o USB‑C (100 W)' },
+      { label: 'Ideal para', valor: 'Casa, trabajo, viajes en micro' },
+    ],
+  },
+];
+
 /**
  * Genera un enlace a WhatsApp limpio.
  * @param text Mensaje a pre-escribir.

@@ -6,7 +6,6 @@ export default function Mini3D() {
     const boxRef = useRef<HTMLDivElement>(null);
     const sceneRef = useRef<MiniScene | null>(null);
     const [estado, setEstado] = useState<'esperando' | 'listo' | 'error'>('esperando');
-    const [abierta, setAbierta] = useState(true);
 
     useEffect(() => {
         const box = boxRef.current;
@@ -42,12 +41,6 @@ export default function Mini3D() {
         };
     }, []);
 
-    const togglePata = () => {
-        const next = !abierta;
-        setAbierta(next);
-        sceneRef.current?.setOpen(next);
-    };
-
     return (
         <figure className="flex flex-col gap-2">
             <div
@@ -62,18 +55,7 @@ export default function Mini3D() {
                     </span>
                 )}
             </div>
-            <figcaption className="flex flex-wrap items-center justify-between gap-2">
-                <span className="label-mono text-muted">3D · Arrastrá para girarla</span>
-                {estado === 'listo' && (
-                    <button
-                        type="button"
-                        onClick={togglePata}
-                        className="min-h-9 px-3 rounded-[2px] border border-line text-sm font-medium hover:border-ink transition-colors cursor-pointer"
-                    >
-                        {abierta ? 'Plegar la pata' : 'Abrir la pata'}
-                    </button>
-                )}
-            </figcaption>
+            <figcaption className="label-mono text-muted">3D · Arrastrá para girarla</figcaption>
         </figure>
     );
 }

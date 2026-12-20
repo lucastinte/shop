@@ -26,11 +26,11 @@ const SOCK_X = 2.9;
 const SOCK_Y0 = 17.0;
 const SOCK_Y1 = 19.7;
 
-// Pata
-const LEG = 5.6;
-const LEG_W0 = 5.6;
-const LEG_W1 = 5.0;
-const TILT = THREE.MathUtils.degToRad(22); // inclinación del panel
+// Pata (cuña blanca)
+const STAND_TOP = 7.2;   // ancho donde se encastra en el dorso
+const STAND_BASE = 10.4; // ancho apoyado en el piso
+const STAND_FLARE = 2.6; // cuánto se abre hacia atrás al llegar al piso
+const TILT = THREE.MathUtils.degToRad(20); // inclinación del panel
 
 export interface MiniScene {
     /** Pausa el dibujo (cuando no está en pantalla) */
@@ -111,8 +111,9 @@ export function createMiniScene(container: HTMLElement, opts: { autoRotate: bool
     const back = new THREE.MeshStandardMaterial({ color: 0xf1f2f4, roughness: 0.55, flatShading: true });
     const edge = new THREE.MeshStandardMaterial({ color: 0x55575d, roughness: 0.45 });
     const dark = new THREE.MeshStandardMaterial({ color: 0x1d1e22, roughness: 0.8 });
-    const metal = new THREE.MeshStandardMaterial({ color: 0xc3c7ce, roughness: 0.3, metalness: 0.6 });
-    const mats = [front, back, edge, dark, metal];
+    const standMat = new THREE.MeshStandardMaterial({ color: 0xf3f4f6, roughness: 0.5, flatShading: true });
+    const holeMat = new THREE.MeshStandardMaterial({ color: 0xc9ccd2, roughness: 0.7 });
+    const mats = [front, back, edge, dark, standMat, holeMat];
 
     const pivot = new THREE.Group(); // eje en el borde que apoya
     scene.add(pivot);
@@ -159,40 +160,58 @@ export function createMiniScene(container: HTMLElement, opts: { autoRotate: bool
         pivot.add(screw);
     }
 
-    // Pata: placa corta y ancha que sale del hueco y apoya hacia el lado alto
-    const hinge = new THREE.Group();
-    hinge.position.set(0, SOCK_Y0 + 0.4, zt - 0.3);
-    pivot.add(hinge);
-    const legShape = new THREE.Shape();
-    legShape.moveTo(-LEG_W0 / 2, 0);
-    legShape.lineTo(LEG_W0 / 2, 0);
-    legShape.lineTo(LEG_W1 / 2, LEG);
-    legShape.lineTo(-LEG_W1 / 2, LEG);
-    legShape.closePath();
-    const legGeo = new THREE.ExtrudeGeometry(legShape, { depth: 0.3, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 1 });
-    legGeo.translate(0, 0, -0.15);
-    const leg = new THREE.Mesh(legGeo, metal);
-    leg.castShadow = true;
-    hinge.add(leg);
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, LEG_W0 - 0.2, 20), dark);
-    barrel.rotation.z = Math.PI / 2;
-    hinge.add(barrel);
-
-    // Pose fija: panel inclinado sobre su borde corto y la pata tocando el piso
+    // Pose fija: panel inclinado sobre su borde corto
     pivot.rotation.x = -Math.PI / 2 + TILT;
     pivot.position.y = T * Math.cos(TILT) + 0.02;
-    const tmp = new THREE.Vector3();
-    const footY = (phi: number) => {
-        hinge.rotation.x = -phi;
-        pivot.updateMatrixWorld(true);
-        return leg.localToWorld(tmp.set(0, LEG, 0)).y;
-    };
-    // La pata gira desde "pegada al dorso apuntando al lado alto" hacia afuera
-    let lo = 0, hi = Math.PI;
-    for (let phi = 0.02; phi < Math.PI; phi += 0.02) { if (footY(phi) <= 0) { hi = phi; break; } lo = phi; }
-    for (let k = 0; k < 24; k++) { const mid = (lo + hi) / 2; if (footY(mid) > 0) lo = mid; else hi = mid; }
-    hinge.rotation.x = -hi;
     pivot.updateMatrixWorld(true);
+
+    // Pata: cuña blanca encastrada en el hueco del dorso, apoyada en el piso.
+    // Vista desde atrás es un trapecio (más ancha abajo) con un hueco y dos tornillos.
+    const W2 = (x: number, y: number) => pivot.localToWorld(V(x, y, zt));
+    const tLo = SOCK_Y0 - 0.6, tHi = SOCK_Y1 + 0.6; // franja donde se encastra
+    const topA = [W2(-STAND_TOP / 2, tLo), W2(STAND_TOP / 2, tLo), W2(STAND_TOP / 2, tHi), W2(-STAND_TOP / 2, tHi)];
+    const zLo = topA[0].z, zHi = topA[3].z; // zHi queda más atrás (lado alto)
+    const g = (x: number, z: number) => V(x, 0.001, z);
+    const base = [g(-STAND_BASE / 2, zLo + STAND_FLARE * 0.5), g(STAND_BASE / 2, zLo + STAND_FLARE * 0.5), g(STAND_BASE / 2, zHi - STAND_FLARE), g(-STAND_BASE / 2, zHi - STAND_FLARE)];
+    const [a0, a1, a2, a3] = topA, [g0, g1, g2, g3] = base;
+    const sc = new THREE.Vector3();
+    [...topA, ...base].forEach(v => sc.add(v));
+    sc.divideScalar(8);
+    const standFaces = [[g0, g1, a1, a0], [g1, g2, a2, a1], [g2, g3, a3, a2], [g3, g0, a0, a3], [g3, g2, g1, g0]];
+    const standGeo = new THREE.BufferGeometry();
+    {
+        const pos: number[] = [];
+        const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), n = new THREE.Vector3(), c = new THREE.Vector3();
+        for (const q of standFaces) for (const [i, j, k] of [[0, 1, 2], [0, 2, 3]]) {
+            const p0 = q[i], p1 = q[j], p2 = q[k];
+            n.crossVectors(e1.subVectors(p1, p0), e2.subVectors(p2, p0));
+            c.copy(p0).add(p1).add(p2).divideScalar(3).sub(sc);
+            for (const pt of n.dot(c) >= 0 ? [p0, p1, p2] : [p0, p2, p1]) pos.push(pt.x, pt.y, pt.z);
+        }
+        standGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        standGeo.computeVertexNormals();
+    }
+    const stand = new THREE.Mesh(standGeo, standMat);
+    stand.castShadow = true;
+    stand.receiveShadow = true;
+    scene.add(stand);
+
+    // Cara de atrás de la cuña: hueco rectangular y dos tornillos
+    const rearN = new THREE.Vector3().crossVectors(new THREE.Vector3().subVectors(g3, g2), new THREE.Vector3().subVectors(a3, g2)).normalize();
+    if (rearN.z > 0) rearN.negate();
+    const lerp = (p: THREE.Vector3, q: THREE.Vector3, t: number) => p.clone().lerp(q, t);
+    const onRear = (u: number, v: number) => lerp(lerp(g3, g2, u), lerp(a3, a2, u), v).add(rearN.clone().multiplyScalar(0.02));
+    const holeGeo = new THREE.BufferGeometry().setFromPoints([onRear(0.22, 0.22), onRear(0.78, 0.22), onRear(0.74, 0.74), onRear(0.22, 0.22), onRear(0.74, 0.74), onRear(0.26, 0.74)]);
+    holeGeo.computeVertexNormals();
+    const hole = new THREE.Mesh(holeGeo, holeMat);
+    hole.material.side = THREE.DoubleSide;
+    scene.add(hole);
+    for (const u of [0.13, 0.87]) {
+        const screw = new THREE.Mesh(new THREE.CircleGeometry(0.28, 18), dark);
+        screw.position.copy(onRear(u, 0.84));
+        screw.lookAt(screw.position.clone().add(rearN));
+        scene.add(screw);
+    }
 
     // Cámara: vista 3/4 desde adelante y un poco arriba (como la primera foto)
     const box = new THREE.Box3().setFromObject(pivot);

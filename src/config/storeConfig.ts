@@ -91,6 +91,8 @@ export interface Comparativa {
   /** Link de video (YouTube, TikTok, Instagram o .mp4). Vacío = no se muestra */
   video?: string;
   destacado?: boolean;
+  /** Muestra la antena Mini en 3D */
+  mini3d?: boolean;
   datos: { label: string; valor: string }[];
 }
 
@@ -107,8 +109,9 @@ export const COMPARATIVA: Comparativa[] = [
     query: 'car pack',
     video: '',
     destacado: true,
+    mini3d: true,
     datos: [
-      { label: 'Tamaño', valor: '30 × 26 cm · 1,1 kg' },
+      { label: 'Tamaño', valor: '29,9 × 25,9 × 3,9 cm · 1,1 kg' },
       { label: 'Router WiFi', valor: 'Incorporado en la antena' },
       { label: 'Consumo', valor: '25 a 40 W' },
       { label: 'En el auto', valor: 'Directo al 12 V con su adaptador' },
@@ -137,8 +140,9 @@ export const COMPARATIVA: Comparativa[] = [
     ideal: 'Si la vas a usar en casa o con power bank. El kit del auto lo podés sumar después.',
     query: 'mini',
     video: '',
+    mini3d: true,
     datos: [
-      { label: 'Tamaño', valor: '30 × 26 cm · 1,1 kg' },
+      { label: 'Tamaño', valor: '29,9 × 25,9 × 3,9 cm · 1,1 kg' },
       { label: 'Router WiFi', valor: 'Incorporado en la antena' },
       { label: 'Consumo', valor: '25 a 40 W' },
       { label: 'Alimentación', valor: 'Cargador de pared o USB‑C (100 W)' },

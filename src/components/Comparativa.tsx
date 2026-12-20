@@ -1,4 +1,5 @@
 import { ArrowRight } from 'lucide-react';
+import Mini3D from './Mini3D';
 import { COMPARATIVA, type Comparativa as Opcion } from '../config/storeConfig';
 
 /** Devuelve la URL para incrustar el video, o null si no es un link reconocido */
@@ -72,6 +73,8 @@ function Tarjeta({ op, onVer }: { op: Opcion; onVer: (q: string) => void }) {
                 <h3 className="font-display font-black uppercase text-[30px] leading-[0.95]">{op.title}</h3>
                 <p className="text-sm text-ink-2 mt-1">{op.ideal}</p>
             </div>
+
+            {op.mini3d && <Mini3D />}
 
             {op.video && <Video url={op.video} title={`${op.kicker} ${op.title}`} />}
 

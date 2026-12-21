@@ -9,8 +9,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
-/** mini = solo la antena · minix = antena Mini + Router Mini · v4 = Estándar */
-export type ModeloAntena = 'mini' | 'minix' | 'v4';
+/** mini = solo la antena · minix = Mini + Router Mini · carpack = Mini + adaptador 12 V y cable · v4 = Estándar */
+export type ModeloAntena = 'mini' | 'minix' | 'carpack' | 'v4';
 
 interface Spec {
     W: number;      // ancho
@@ -182,10 +182,70 @@ export function createStarlinkScene(container: HTMLElement, modelo: ModeloAntena
     if (modelo === 'v4') buildV4Stand();
     else buildMiniLeg();
     const lineMat = new THREE.MeshBasicMaterial({ color: 0x6b6e75 });
-    mats.push(lineMat);
+    const accMat = new THREE.MeshStandardMaterial({ color: 0x45474d, roughness: 0.6 });   // adaptador y cable
+    const strapMat = new THREE.MeshStandardMaterial({ color: 0x5c5f66, roughness: 0.95 }); // abrojo
+    const chrome = new THREE.MeshStandardMaterial({ color: 0xd9dce1, roughness: 0.2, metalness: 0.9 });
+    mats.push(lineMat, accMat, strapMat, chrome);
     const extras: THREE.Object3D[] = [];
     if (modelo === 'minix') extras.push(buildRouterMini());
     if (modelo === 'v4') extras.push(buildRouter3());
+    if (modelo === 'carpack') extras.push(buildCarAdapter(), buildCableCoil());
+
+    /**
+     * Mini Car Adapter 12 V: gris oscuro, parado sobre su base ancha (cono), con el cuerpo
+     * del enchufe más angosto, la punta de metal y los dos contactos a los costados.
+     */
+    function buildCarAdapter() {
+        const g = new THREE.Group();
+        const profile = [
+            [0, 0], [2.3, 0], [2.35, 0.15], [1.95, 3.1], [1.85, 3.25], // base
+            [1.15, 3.35], [1.12, 4.2], [1.02, 7.0], [0.85, 7.6], [0.45, 7.8], [0, 7.8], // cuerpo
+        ].map(([x, y]) => new THREE.Vector2(x, y));
+        const bodyGeo = new THREE.LatheGeometry(profile, 48);
+        const adapter = new THREE.Mesh(bodyGeo, accMat);
+        adapter.castShadow = true;
+        g.add(adapter);
+        const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.7, 20), chrome);
+        tip.position.y = 8.1;
+        g.add(tip);
+        for (const side of [-1, 1]) {
+            const spring = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.2, 0.55), chrome);
+            spring.position.set(side * 1.12, 5.4, 0);
+            g.add(spring);
+        }
+        g.userData.place = [-W / 2 - 6, 22, 0.6];
+        return g;
+    }
+
+    /** Cable USB‑C de 15 m enrollado: vueltas apiladas, abrojo y las dos puntas arriba */
+    function buildCableCoil() {
+        const g = new THREE.Group();
+        const TUBE = 0.42;
+        for (let i = 0; i < 6; i++) {
+            const loop = new THREE.Mesh(new THREE.TorusGeometry(5.2 + (i % 2) * 0.15, TUBE, 14, 64), accMat);
+            loop.rotation.x = Math.PI / 2;
+            loop.scale.set(1, 0.78, 1); // un poco ovalado
+            loop.position.y = TUBE + i * TUBE * 1.75;
+            loop.castShadow = true;
+            g.add(loop);
+        }
+        const top = TUBE + 5 * TUBE * 1.75 + TUBE;
+        const strap = new THREE.Mesh(new THREE.BoxGeometry(2.4, top + 0.3, 1.4), strapMat);
+        strap.position.set(5.3, (top + 0.3) / 2, 0);
+        g.add(strap);
+        // Puntas: USB‑C y conector redondo apoyados arriba del rollo
+        const plugC = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.55, 0.9), accMat);
+        plugC.position.set(-1.2, top + 0.2, -0.9);
+        plugC.rotation.y = 0.3;
+        g.add(plugC);
+        const plugBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 3.2, 20), accMat);
+        plugBarrel.rotation.z = Math.PI / 2;
+        plugBarrel.rotation.y = 0.15;
+        plugBarrel.position.set(-0.9, top + 0.35, 0.6);
+        g.add(plugBarrel);
+        g.userData.place = [-W / 2 - 7, 6, 0.2];
+        return g;
+    }
 
     /** Logo de los routers: dos círculos finos (uno corrido), punto al centro y dos puntitos */
     function addLogo(parent: THREE.Object3D, cx: number, cy: number, k: number) {
@@ -405,9 +465,10 @@ export function createStarlinkScene(container: HTMLElement, modelo: ModeloAntena
 
     // Router a la izquierda de la antena, mirando a la cámara (como en la foto del kit)
     for (const e of extras) {
-        if (modelo === 'v4') e.position.set(-W / 2 - 14, 0, 16);
-        else e.position.set(-W / 2 - 9, 0, 9);
-        e.rotation.y = 0.75;
+        const place = e.userData.place as [number, number, number] | undefined;
+        if (place) { e.position.set(place[0], 0, place[1]); e.rotation.y = place[2]; }
+        else if (modelo === 'v4') { e.position.set(-W / 2 - 14, 0, 16); e.rotation.y = 0.75; }
+        else { e.position.set(-W / 2 - 9, 0, 9); e.rotation.y = 0.75; }
         scene.add(e);
     }
 

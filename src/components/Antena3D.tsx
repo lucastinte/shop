@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ModeloAntena, StarlinkScene } from '../lib/starlinkScene';
 
-const NOMBRE: Record<ModeloAntena, string> = { mini: 'Starlink Mini', minix: 'Starlink Mini X con su Router Mini', v4: 'Starlink Estándar V4 con su router' };
+const NOMBRE: Record<ModeloAntena, string> = { mini: 'Starlink Mini', minix: 'Starlink Mini X con su Router Mini', carpack: 'Starlink Mini con adaptador de 12 V y cable', v4: 'Starlink Estándar V4 con su router' };
 
 /** Visor 3D de una antena Starlink. Carga three.js recién cuando se ve en pantalla. */
 export default function Antena3D({ modelo }: { modelo: ModeloAntena }) {

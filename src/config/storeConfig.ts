@@ -93,7 +93,7 @@ export interface Comparativa {
   /** Link de video (YouTube, TikTok, Instagram o .mp4). Vacío = no se muestra */
   video?: string;
   /** Antena en 3D: mini, minix (Mini + Router Mini) o v4 */
-  modelo3d?: 'mini' | 'minix' | 'v4';
+  modelo3d?: 'mini' | 'minix' | 'carpack' | 'v4';
   /** Mismas etiquetas en todas las opciones: se usan también en la tabla para comparar */
   datos: { label: string; valor: string }[];
   /** Qué trae la caja (opcional) */
@@ -152,21 +152,25 @@ export const COMPARATIVA: Comparativa[] = [
   {
     id: 'car-pack',
     tab: 'Car Pack',
-    kicker: 'Para el auto',
-    title: 'Car Pack',
-    ideal: 'La Mini lista para la ruta: se enchufa al 12 V del vehículo y tiene el WiFi incorporado.',
+    kicker: 'Mini para el auto',
+    title: 'Mini Car Pack',
+    ideal: 'La Mini lista para viajar: se enchufa al 12 V del vehículo con el adaptador incluido, o a 220 V en casa.',
     query: 'car pack',
     video: '',
-    modelo3d: 'mini',
+    modelo3d: 'carpack',
     datos: [
       { label: 'Velocidad', valor: 'Hasta 300 Mbps' },
       { label: 'WiFi', valor: 'WiFi 5 en la antena' },
       { label: 'Cobertura', valor: 'Hasta 112 m²' },
       { label: 'Dispositivos', valor: 'Hasta 128' },
-      { label: 'Alimentación', valor: '12 V del auto con su adaptador' },
+      { label: 'Alimentación', valor: '220 V o 12 V (adaptador incluido)' },
       { label: 'Consumo', valor: '25 a 40 W' },
       { label: 'Tamaño', valor: '29,9 × 25,9 × 3,9 cm · 1,1 kg' },
-      { label: 'Ideal para', valor: 'Ruta, camioneta, camping' },
+      { label: 'Ideal para', valor: 'Autos, pickups, motorhomes' },
+    ],
+    incluye: [
+      'Antena Mini con WiFi integrado', 'Pie', 'Cable de 15 m', 'Fuente de alimentación',
+      'Mini Car Adapter 12 V', 'Cable Mini USB‑C',
     ],
   },
   {

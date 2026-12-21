@@ -340,54 +340,45 @@ export function createStarlinkScene(container: HTMLElement, modelo: ModeloAntena
         return g;
     }
 
-    /** Mini: placa en trapecio con ventana y bisagra redonda; apoya hacia el lado alto */
-    function buildMiniLeg() {
-        const SOCK_X = 2.9, SOCK_Y0 = 17.0, SOCK_Y1 = 19.7;
-        const LEG = 5.4, LEG_W0 = 6.6, LEG_W1 = 8.8, LEG_T = 0.45;
-        const WIN_W0 = 3.2, WIN_W1 = 4.4, WIN_Y0 = 2.0, WIN_Y1 = 4.0;
-
-        const socket = new THREE.Mesh(new THREE.PlaneGeometry(SOCK_X * 2, SOCK_Y1 - SOCK_Y0), dark);
-        socket.position.set(0, (SOCK_Y0 + SOCK_Y1) / 2, zt - 0.02);
-        socket.rotation.y = Math.PI;
-        pivot.add(socket);
-
+    /**
+     * Pata con bisagra (Mini y V4): placa en trapecio, más ancha en la punta que apoya,
+     * con una ventana. Plegada queda pegada al dorso apuntando al lado alto; abierta gira
+     * hacia afuera hasta que la punta toca el piso.
+     */
+    function buildHingedLeg(o: {
+        hingeY: number; hingeZ: number; len: number; w0: number; w1: number; t: number; bar: number;
+        screws: 'bisagra' | 'pie'; barrel: number;
+    }) {
         const hinge = new THREE.Group();
-        hinge.position.set(0, SOCK_Y0 + 0.5, zt - 0.55);
+        hinge.position.set(0, o.hingeY, o.hingeZ);
         pivot.add(hinge);
-        const legShape = new THREE.Shape();
-        legShape.moveTo(-LEG_W0 / 2, 0);
-        legShape.lineTo(LEG_W0 / 2, 0);
-        legShape.lineTo(LEG_W1 / 2, LEG);
-        legShape.lineTo(-LEG_W1 / 2, LEG);
-        legShape.closePath();
-        const win = new THREE.Path();
-        win.moveTo(-WIN_W0 / 2, WIN_Y0);
-        win.lineTo(-WIN_W1 / 2, WIN_Y1);
-        win.lineTo(WIN_W1 / 2, WIN_Y1);
-        win.lineTo(WIN_W0 / 2, WIN_Y0);
-        win.closePath();
-        legShape.holes.push(win);
-        const legGeo = new THREE.ExtrudeGeometry(legShape, { depth: LEG_T, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 2 });
-        legGeo.translate(0, 0, -LEG_T / 2);
+        const outer = [new THREE.Vector2(-o.w0 / 2, 0), new THREE.Vector2(o.w0 / 2, 0), new THREE.Vector2(o.w1 / 2, o.len), new THREE.Vector2(-o.w1 / 2, o.len)];
+        const legShape = new THREE.Shape(outer);
+        legShape.holes.push(new THREE.Path(insetPolygon(outer, o.bar)));
+        const legGeo = new THREE.ExtrudeGeometry(legShape, { depth: o.t, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 2 });
+        legGeo.translate(0, 0, -o.t / 2);
         const leg = new THREE.Mesh(legGeo, legMat);
         leg.castShadow = true;
         leg.receiveShadow = true;
         hinge.add(leg);
-        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, LEG_W0 + 0.4, 24), hingeMat);
+        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(o.barrel, o.barrel, o.w0 + 0.4, 24), hingeMat);
         barrel.rotation.z = Math.PI / 2;
         hinge.add(barrel);
-        for (const sx of [-1, 1]) {
-            const screw = new THREE.Mesh(new THREE.CircleGeometry(0.26, 18), dark);
-            screw.position.set(sx * (LEG_W0 / 2 - 0.75), 0.95, -LEG_T / 2 - 0.1);
+        const r = o.bar * 0.22;
+        const spots = o.screws === 'bisagra'
+            ? [[-(o.w0 / 2 - o.bar / 2), o.bar * 0.65], [o.w0 / 2 - o.bar / 2, o.bar * 0.65]]
+            : [[-(o.w1 / 2 - o.bar * 0.75), o.len - o.bar / 2], [o.w1 / 2 - o.bar * 0.75, o.len - o.bar / 2]];
+        for (const [x, y] of spots) {
+            const screw = new THREE.Mesh(new THREE.CircleGeometry(r, 18), dark);
+            screw.position.set(x, y, -o.t / 2 - 0.1);
             screw.rotation.y = Math.PI;
             hinge.add(screw);
         }
-        // La pata se abre hasta que la punta toca el piso
         const tmp = new THREE.Vector3();
         const footY = (phi: number) => {
             hinge.rotation.x = -phi;
             pivot.updateMatrixWorld(true);
-            return leg.localToWorld(tmp.set(0, LEG, LEG_T / 2)).y;
+            return leg.localToWorld(tmp.set(0, o.len, o.t / 2)).y;
         };
         let lo = 0, hi = Math.PI;
         for (let phi = 0.02; phi < Math.PI; phi += 0.02) { if (footY(phi) <= 0) { hi = phi; break; } lo = phi; }
@@ -396,71 +387,35 @@ export function createStarlinkScene(container: HTMLElement, modelo: ModeloAntena
         pivot.updateMatrixWorld(true);
     }
 
+    /** Mini: hueco oscuro en el dorso y la pata chica con los tornillos cerca de la bisagra */
+    function buildMiniLeg() {
+        const SOCK_X = 2.9, SOCK_Y0 = 17.0, SOCK_Y1 = 19.7;
+        const socket = new THREE.Mesh(new THREE.PlaneGeometry(SOCK_X * 2, SOCK_Y1 - SOCK_Y0), dark);
+        socket.position.set(0, (SOCK_Y0 + SOCK_Y1) / 2, zt - 0.02);
+        socket.rotation.y = Math.PI;
+        pivot.add(socket);
+        buildHingedLeg({ hingeY: SOCK_Y0 + 0.5, hingeZ: zt - 0.55, len: 5.4, w0: 6.6, w1: 8.8, t: 0.45, bar: 1.15, screws: 'bisagra', barrel: 0.55 });
+    }
+
     /**
-     * V4: pie en forma de marco trapezoidal hueco, parado en el plano de la inclinación.
-     * Arriba encastra en el dorso; abajo apoya con una barra en el piso; las patas se
-     * abren hacia el lado alto.
+     * V4: bloque que sobresale del dorso y, desde su punta del lado bajo, la misma pata
+     * con bisagra que la Mini pero más grande, con los tornillos en la barra que apoya.
      */
     function buildV4Stand() {
-        const DEPTH = 3.6;  // ancho del marco (en x)
-        const BAR = 1.5;    // grosor de las barras del marco
-        const yA = PY1 - 0.6, yB = PY0 + 0.6; // encastre: A del lado alto, B del lado bajo
-
-        // Encastre redondo en la meseta
-        const port = new THREE.Mesh(new THREE.CircleGeometry(1.1, 28), dark);
-        port.rotation.y = Math.PI;
-        port.position.set(0, (PY0 + PY1) / 2, zt - 0.02);
-        pivot.add(port);
-
-        // Bloque del encastre: sale del dorso hacia abajo, con un perno redondo al costado
-        const MOUNT = 2.6; // cuánto sobresale del dorso
-        const nrm = V(0, 0, -1).transformDirection(pivot.matrixWorld); // normal del dorso (hacia afuera)
-        const A0 = pivot.localToWorld(V(0, yA, zt)), B0 = pivot.localToWorld(V(0, yB, zt));
-        const mount = new THREE.Mesh(new THREE.BoxGeometry(DEPTH + 0.6, MOUNT, A0.distanceTo(B0) + 1.6), hingeMat);
-        mount.position.copy(A0.clone().add(B0).multiplyScalar(0.5)).add(nrm.clone().multiplyScalar(MOUNT / 2));
-        mount.up.copy(nrm); // alto del bloque = normal del dorso; largo = a lo largo del panel
-        mount.lookAt(mount.position.clone().add(A0.clone().sub(B0)));
+        const MOUNT = 2.4, BW = 7.4; // cuánto sobresale el bloque y su ancho
+        const len = PY1 - PY0 + 1.2;
+        const mount = new THREE.Mesh(new THREE.BoxGeometry(BW, len, MOUNT), hingeMat);
+        mount.position.set(0, (PY0 + PY1) / 2, zt - MOUNT / 2 + 0.05);
         mount.castShadow = true;
-        scene.add(mount);
+        pivot.add(mount);
+        // Perno de la bisagra (el círculo oscuro a los costados del bloque)
         for (const side of [-1, 1]) {
-            const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.12, 24), dark);
+            const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.1, 24), dark);
             pin.rotation.z = Math.PI / 2;
-            pin.position.copy(mount.position).add(nrm.clone().multiplyScalar(MOUNT * 0.2));
-            pin.position.x = side * (DEPTH / 2 + 0.36);
-            scene.add(pin);
+            pin.position.set(side * (BW / 2 + 0.05), PY0 + 0.4, zt - MOUNT + 0.6);
+            pivot.add(pin);
         }
-
-        // El marco arranca abajo del bloque
-        const A = A0.clone().add(nrm.clone().multiplyScalar(MOUNT - 0.3));
-        const B = B0.clone().add(nrm.clone().multiplyScalar(MOUNT - 0.3));
-        // En 2D: u = hacia el lado alto (−z del mundo), v = altura.
-        // Las dos patas se inclinan hacia el lado alto: la de atrás más, la de adelante menos.
-        const a = new THREE.Vector2(-A.z, A.y), b = new THREE.Vector2(-B.z, B.y);
-        const c = new THREE.Vector2(a.x + a.y * 0.34, 0); // pie del lado alto
-        const d = new THREE.Vector2(b.x + b.y * 0.17, 0); // pie del lado bajo
-        const outer = [b, d, c, a];
-        const inner = insetPolygon(outer, BAR);
-
-        const shape = new THREE.Shape(outer);
-        shape.holes.push(new THREE.Path(inner));
-        const geo = new THREE.ExtrudeGeometry(shape, { depth: DEPTH, bevelEnabled: true, bevelThickness: 0.15, bevelSize: 0.15, bevelSegments: 2 });
-        geo.translate(0, 0, -DEPTH / 2);
-        const frame = new THREE.Mesh(geo, legMat);
-        frame.rotation.y = Math.PI / 2; // x del dibujo → −z del mundo; espesor → x
-        frame.castShadow = true;
-        frame.receiveShadow = true;
-        scene.add(frame);
-
-        // Tornillos en los dos pies (a los costados del marco)
-        for (const p of [c, d]) {
-            const toward = p === c ? -1 : 1;
-            for (const side of [-1, 1]) {
-                const screw = new THREE.Mesh(new THREE.CircleGeometry(0.35, 18), dark);
-                screw.position.set(side * (DEPTH / 2 + 0.16), 0.9, -(p.x + toward * 1.0));
-                screw.rotation.y = side * Math.PI / 2;
-                scene.add(screw);
-            }
-        }
+        buildHingedLeg({ hingeY: PY0 + 0.4, hingeZ: zt - MOUNT + 0.6, len: 12, w0: 8, w1: 11.5, t: 0.8, bar: 1.5, screws: 'pie', barrel: 0.75 });
     }
 
     // Router a la izquierda de la antena, mirando a la cámara (como en la foto del kit)

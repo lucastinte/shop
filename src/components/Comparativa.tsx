@@ -1,8 +1,10 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, FileX, PackageCheck, ShoppingBag, Unlock } from 'lucide-react';
 import Antena3D from './Antena3D';
 import { WhatsAppIcon } from './SiteChrome';
-import { COMPARATIVA, getWhatsAppUrl } from '../config/storeConfig';
+import { COMPARATIVA, KITS_NOTAS, getWhatsAppUrl } from '../config/storeConfig';
+
+const NOTA_ICON = { sellado: PackageCheck, contrato: FileX, plan: Unlock, ml: ShoppingBag };
 
 /** Devuelve la URL para incrustar el video, o null si no es un link reconocido */
 function embedDe(url: string): { kind: 'iframe' | 'video'; src: string } | null {
@@ -73,6 +75,21 @@ export default function Comparativa({ onVer }: Props) {
                     Tocá cada opción para verla en 3D y ver qué trae. Si tenés dudas, escribinos y te ayudamos a elegir.
                 </p>
             </div>
+
+            <ul aria-label="Sobre los kits" className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                {KITS_NOTAS.map(n => {
+                    const Icon = NOTA_ICON[n.icon];
+                    return (
+                        <li key={n.titulo} className="flex items-start gap-2 sm:gap-3 p-2.5 sm:p-3 bg-surface border border-line rounded-[2px]">
+                            <Icon className="w-5 h-5 shrink-0 mt-0.5 text-signal-ink" strokeWidth={1.75} aria-hidden="true" />
+                            <span className="flex flex-col min-w-0">
+                                <strong className="text-[13px] sm:text-sm font-semibold leading-snug">{n.titulo}</strong>
+                                <span className="text-xs sm:text-sm text-muted">{n.texto}</span>
+                            </span>
+                        </li>
+                    );
+                })}
+            </ul>
 
             <div role="tablist" aria-label="Opciones de Starlink" onKeyDown={onKey} className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {COMPARATIVA.map((o, i) => {

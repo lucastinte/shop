@@ -196,6 +196,14 @@ export const COMPARATIVA: Comparativa[] = [
   },
 ];
 
+/** Aclaraciones que se muestran en "¿Cuál te conviene?" (valen para todos los kits) */
+export const KITS_NOTAS: { icon: 'sellado' | 'contrato' | 'plan' | 'ml'; titulo: string; texto: string }[] = [
+  { icon: 'sellado', titulo: 'Nuevos y sellados', texto: 'Salvo que la publicación diga lo contrario.' },
+  { icon: 'contrato', titulo: 'Sin contrato mensual', texto: 'El servicio se puede pausar y reactivar cuando quieras.' },
+  { icon: 'plan', titulo: 'Elegís tu plan', texto: 'Lo activás a tu nombre, sin ataduras de cuenta.' },
+  { icon: 'ml', titulo: 'Los mismos de Mercado Libre', texto: 'Los mismos kits, comprados directo con nosotros.' },
+];
+
 /**
  * Genera un enlace a WhatsApp limpio.
  * @param text Mensaje a pre-escribir.

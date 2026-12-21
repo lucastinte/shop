@@ -181,8 +181,69 @@ export function createStarlinkScene(container: HTMLElement, modelo: ModeloAntena
 
     if (modelo === 'v4') buildV4Stand();
     else buildMiniLeg();
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0x6b6e75 });
+    mats.push(lineMat);
     const extras: THREE.Object3D[] = [];
     if (modelo === 'minix') extras.push(buildRouterMini());
+    if (modelo === 'v4') extras.push(buildRouter3());
+
+    /** Logo de los routers: dos círculos finos (uno corrido), punto al centro y dos puntitos */
+    function addLogo(parent: THREE.Object3D, cx: number, cy: number, k: number) {
+        const ring = (r: number, dx: number) => {
+            const m = new THREE.Mesh(new THREE.RingGeometry((r - 0.05) * k, r * k, 64), lineMat);
+            m.position.set(cx + dx * k, cy, 0.01);
+            parent.add(m);
+        };
+        ring(1.95, 0);
+        ring(1.5, -0.25);
+        for (const [y, r] of [[0, 0.14], [1.95, 0.08], [-1.95, 0.08]]) {
+            const dot = new THREE.Mesh(new THREE.CircleGeometry(r * k, 16), lineMat);
+            dot.position.set(cx, cy + y * k, 0.012);
+            parent.add(dot);
+        }
+    }
+
+    /**
+     * Router 3 de la V4: placa apaisada (26 × 10,5 × 3,6 cm) parada sobre el lado largo.
+     * Frente plano con el logo; atrás los costados biselados y abajo tres huecos oscuros
+     * con las conexiones.
+     */
+    function buildRouter3() {
+        const RW = 26, RH = 10.5, RD = 3.6, CH = 1.8; // CH: bisel de los costados de atrás
+        const g = new THREE.Group();
+        const body = new THREE.Group();
+        body.rotation.x = THREE.MathUtils.degToRad(-4);
+        body.position.set(0, 0, 0.3);
+        g.add(body);
+        const f0 = V(-RW / 2, 0, 0), f1 = V(RW / 2, 0, 0), f2 = V(RW / 2, RH, 0), f3 = V(-RW / 2, RH, 0);
+        const k0 = V(-RW / 2 + CH, 0, -RD), k1 = V(RW / 2 - CH, 0, -RD), k2 = V(RW / 2 - CH, RH, -RD), k3 = V(-RW / 2 + CH, RH, -RD);
+        const c = V(0, RH / 2, -RD / 2);
+        const faces = [[f0, f1, f2, f3], [k0, k1, k2, k3], [f1, k1, k2, f2], [f0, f3, k3, k0], [f3, f2, k2, k3], [f0, k0, k1, f1]];
+        // Cada cara con su normal hacia afuera (desde el centro)
+        const pos: number[] = [];
+        const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), n = new THREE.Vector3(), m = new THREE.Vector3();
+        for (const q of faces) for (const [i, j, kk] of [[0, 1, 2], [0, 2, 3]]) {
+            const p0 = q[i], p1 = q[j], p2 = q[kk];
+            n.crossVectors(e1.subVectors(p1, p0), e2.subVectors(p2, p0));
+            m.copy(p0).add(p1).add(p2).divideScalar(3).sub(c);
+            for (const pt of n.dot(m) >= 0 ? [p0, p1, p2] : [p0, p2, p1]) pos.push(pt.x, pt.y, pt.z);
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.computeVertexNormals();
+        const shell = new THREE.Mesh(geo, back);
+        shell.castShadow = true;
+        body.add(shell);
+        addLogo(body, 0, RH * 0.55, 1.35);
+        // Conexiones atrás: tres paneles oscuros abajo (DC · 2 × LAN · alimentación)
+        for (const [x, w] of [[-4.2, 3.2], [0, 4.2], [4.2, 3.2]]) {
+            const port = new THREE.Mesh(new THREE.PlaneGeometry(w, 2.6), dark);
+            port.rotation.y = Math.PI;
+            port.position.set(x * 1.05, 1.5, -RD - 0.02);
+            body.add(port);
+        }
+        return g;
+    }
 
     /**
      * Router Mini: placa blanca vertical (13 × 8,2 × 1,5 cm) con el logo de círculos
@@ -202,22 +263,7 @@ export function createStarlinkScene(container: HTMLElement, modelo: ModeloAntena
         const shell = new THREE.Mesh(shellGeo, front);
         shell.castShadow = true;
         body.add(shell);
-        // Logo: dos círculos finos, uno corrido, con un punto al centro y dos puntitos sobre el anillo
-        const line = new THREE.MeshBasicMaterial({ color: 0x6b6e75 });
-        mats.push(line);
-        const cy = RH * 0.6;
-        const ring = (r: number, w: number, dx: number) => {
-            const m = new THREE.Mesh(new THREE.RingGeometry(r - w, r, 64), line);
-            m.position.set(dx, cy, 0.01);
-            body.add(m);
-        };
-        ring(1.95, 0.05, 0);
-        ring(1.5, 0.05, -0.25);
-        for (const [x, y, r] of [[0, cy, 0.14], [0, cy + 1.95, 0.08], [0, cy - 1.95, 0.08]]) {
-            const dot = new THREE.Mesh(new THREE.CircleGeometry(r, 16), line);
-            dot.position.set(x, y, 0.012);
-            body.add(dot);
-        }
+        addLogo(body, 0, RH * 0.6, 1);
         const led = new THREE.Mesh(new THREE.CircleGeometry(0.12, 16), new THREE.MeshBasicMaterial({ color: 0xffffff }));
         led.position.set(-RW / 2 + 1.1, 1.3, 0.012);
         body.add(led);
@@ -306,12 +352,32 @@ export function createStarlinkScene(container: HTMLElement, modelo: ModeloAntena
         port.position.set(0, (PY0 + PY1) / 2, zt - 0.02);
         pivot.add(port);
 
-        const A = pivot.localToWorld(V(0, yA, zt));
-        const B = pivot.localToWorld(V(0, yB, zt));
-        // En 2D: u = hacia el lado alto (−z del mundo), v = altura
+        // Bloque del encastre: sale del dorso hacia abajo, con un perno redondo al costado
+        const MOUNT = 2.6; // cuánto sobresale del dorso
+        const nrm = V(0, 0, -1).transformDirection(pivot.matrixWorld); // normal del dorso (hacia afuera)
+        const A0 = pivot.localToWorld(V(0, yA, zt)), B0 = pivot.localToWorld(V(0, yB, zt));
+        const mount = new THREE.Mesh(new THREE.BoxGeometry(DEPTH + 0.6, MOUNT, A0.distanceTo(B0) + 1.6), hingeMat);
+        mount.position.copy(A0.clone().add(B0).multiplyScalar(0.5)).add(nrm.clone().multiplyScalar(MOUNT / 2));
+        mount.up.copy(nrm); // alto del bloque = normal del dorso; largo = a lo largo del panel
+        mount.lookAt(mount.position.clone().add(A0.clone().sub(B0)));
+        mount.castShadow = true;
+        scene.add(mount);
+        for (const side of [-1, 1]) {
+            const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.12, 24), dark);
+            pin.rotation.z = Math.PI / 2;
+            pin.position.copy(mount.position).add(nrm.clone().multiplyScalar(MOUNT * 0.2));
+            pin.position.x = side * (DEPTH / 2 + 0.36);
+            scene.add(pin);
+        }
+
+        // El marco arranca abajo del bloque
+        const A = A0.clone().add(nrm.clone().multiplyScalar(MOUNT - 0.3));
+        const B = B0.clone().add(nrm.clone().multiplyScalar(MOUNT - 0.3));
+        // En 2D: u = hacia el lado alto (−z del mundo), v = altura.
+        // Las dos patas se inclinan hacia el lado alto: la de atrás más, la de adelante menos.
         const a = new THREE.Vector2(-A.z, A.y), b = new THREE.Vector2(-B.z, B.y);
-        const c = new THREE.Vector2(a.x + a.y * 0.62, 0); // pie del lado alto (pata bien abierta)
-        const d = new THREE.Vector2(b.x + b.y * 0.02, 0); // pie del lado bajo (pata casi vertical)
+        const c = new THREE.Vector2(a.x + a.y * 0.34, 0); // pie del lado alto
+        const d = new THREE.Vector2(b.x + b.y * 0.17, 0); // pie del lado bajo
         const outer = [b, d, c, a];
         const inner = insetPolygon(outer, BAR);
 
@@ -324,14 +390,6 @@ export function createStarlinkScene(container: HTMLElement, modelo: ModeloAntena
         frame.castShadow = true;
         frame.receiveShadow = true;
         scene.add(frame);
-
-        // Bloque del encastre (donde el pie entra en el dorso)
-        const mount = new THREE.Mesh(new THREE.BoxGeometry(DEPTH + 0.8, 1.2, a.distanceTo(b) + 1.2), hingeMat);
-        mount.position.copy(A.clone().add(B).multiplyScalar(0.5));
-        mount.lookAt(A);
-        const nrm = V(0, 0, -1).transformDirection(pivot.matrixWorld);
-        mount.position.add(nrm.multiplyScalar(0.4));
-        scene.add(mount);
 
         // Tornillos en los dos pies (a los costados del marco)
         for (const p of [c, d]) {
@@ -347,7 +405,8 @@ export function createStarlinkScene(container: HTMLElement, modelo: ModeloAntena
 
     // Router a la izquierda de la antena, mirando a la cámara (como en la foto del kit)
     for (const e of extras) {
-        e.position.set(-W / 2 - 9, 0, 9);
+        if (modelo === 'v4') e.position.set(-W / 2 - 14, 0, 16);
+        else e.position.set(-W / 2 - 9, 0, 9);
         e.rotation.y = 0.75;
         scene.add(e);
     }

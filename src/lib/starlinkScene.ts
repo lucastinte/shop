@@ -9,7 +9,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
-export type ModeloAntena = 'mini' | 'v4';
+/** mini = solo la antena · minix = antena Mini + Router Mini · v4 = Estándar */
+export type ModeloAntena = 'mini' | 'minix' | 'v4';
 
 interface Spec {
     W: number;      // ancho
@@ -22,7 +23,7 @@ interface Spec {
     tilt: number;   // inclinación del panel (grados)
 }
 
-const SPECS: Record<ModeloAntena, Spec> = {
+const SPECS: Record<'mini' | 'v4', Spec> = {
     // Starlink Mini: 298,5 × 259 × 38,5 mm
     mini: { W: 25.9, H: 29.85, T: 1.15, TOTAL: 3.85, R: 1.1, INSET: 0.7, plat: { x: 4.9, y0: 15.5, y1: 20.3 }, tilt: 20 },
     // Starlink Estándar (V4): 594 × 383 × 39,7 mm
@@ -93,7 +94,7 @@ function insetPolygon(pts: THREE.Vector2[], d: number) {
 }
 
 export function createStarlinkScene(container: HTMLElement, modelo: ModeloAntena, opts: { autoRotate: boolean }): StarlinkScene {
-    const S = SPECS[modelo];
+    const S = SPECS[modelo === 'v4' ? 'v4' : 'mini'];
     const { W, H, T, TOTAL, R, INSET } = S;
     const TILT = THREE.MathUtils.degToRad(S.tilt);
 
@@ -139,7 +140,7 @@ export function createStarlinkScene(container: HTMLElement, modelo: ModeloAntena
     const dark = new THREE.MeshStandardMaterial({ color: 0x1d1e22, roughness: 0.8 });
     const legMat = new THREE.MeshStandardMaterial({ color: 0xe9ebee, roughness: 0.35, metalness: 0.25 });
     const hingeMat = new THREE.MeshStandardMaterial({ color: 0xc8ccd3, roughness: 0.3, metalness: 0.5 });
-    const mats = [front, back, edge, dark, legMat, hingeMat];
+    const mats: THREE.Material[] = [front, back, edge, dark, legMat, hingeMat];
 
     const pivot = new THREE.Group(); // eje en el borde que apoya
     scene.add(pivot);
@@ -178,8 +179,60 @@ export function createStarlinkScene(container: HTMLElement, modelo: ModeloAntena
     pivot.position.y = T * Math.cos(TILT) + 0.02;
     pivot.updateMatrixWorld(true);
 
-    if (modelo === 'mini') buildMiniLeg();
-    else buildV4Stand();
+    if (modelo === 'v4') buildV4Stand();
+    else buildMiniLeg();
+    const extras: THREE.Object3D[] = [];
+    if (modelo === 'minix') extras.push(buildRouterMini());
+
+    /**
+     * Router Mini: placa blanca vertical (13 × 8,2 × 1,5 cm) con el logo de círculos
+     * y una luz abajo a la izquierda, sobre un pie de chapa doblado en "L" hacia atrás.
+     */
+    function buildRouterMini() {
+        const RW = 8.2, RH = 13, RD = 1.5;
+        const g = new THREE.Group();
+        const body = new THREE.Group();
+        body.rotation.x = THREE.MathUtils.degToRad(-8); // apenas reclinado
+        body.position.set(0, 0.35, 0.6);
+        g.add(body);
+        const shellGeo = new THREE.ExtrudeGeometry(roundedRect(RW - 0.4, RH - 0.4, 0.55, RH / 2), {
+            depth: RD - 0.4, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.2, bevelSegments: 3, curveSegments: 10,
+        });
+        shellGeo.translate(0, 0, -(RD - 0.2));
+        const shell = new THREE.Mesh(shellGeo, front);
+        shell.castShadow = true;
+        body.add(shell);
+        // Logo: dos círculos finos, uno corrido, con un punto al centro y dos puntitos sobre el anillo
+        const line = new THREE.MeshBasicMaterial({ color: 0x6b6e75 });
+        mats.push(line);
+        const cy = RH * 0.6;
+        const ring = (r: number, w: number, dx: number) => {
+            const m = new THREE.Mesh(new THREE.RingGeometry(r - w, r, 64), line);
+            m.position.set(dx, cy, 0.01);
+            body.add(m);
+        };
+        ring(1.95, 0.05, 0);
+        ring(1.5, 0.05, -0.25);
+        for (const [x, y, r] of [[0, cy, 0.14], [0, cy + 1.95, 0.08], [0, cy - 1.95, 0.08]]) {
+            const dot = new THREE.Mesh(new THREE.CircleGeometry(r, 16), line);
+            dot.position.set(x, y, 0.012);
+            body.add(dot);
+        }
+        const led = new THREE.Mesh(new THREE.CircleGeometry(0.12, 16), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        led.position.set(-RW / 2 + 1.1, 1.3, 0.012);
+        body.add(led);
+        // Pie: chapa en "L" que sale de abajo hacia atrás y sube un poco al final
+        const plate = (w: number, len: number) => new THREE.Mesh(new THREE.BoxGeometry(w, 0.22, len), hingeMat);
+        const foot = plate(RW * 0.82, 6.5);
+        foot.position.set(0, 0.11, -2.6);
+        foot.castShadow = true;
+        g.add(foot);
+        const tab = plate(RW * 0.82, 1.6);
+        tab.rotation.x = THREE.MathUtils.degToRad(-55);
+        tab.position.set(0, 0.7, -6.15);
+        g.add(tab);
+        return g;
+    }
 
     /** Mini: placa en trapecio con ventana y bisagra redonda; apoya hacia el lado alto */
     function buildMiniLeg() {
@@ -292,8 +345,16 @@ export function createStarlinkScene(container: HTMLElement, modelo: ModeloAntena
         }
     }
 
+    // Router a la izquierda de la antena, mirando a la cámara (como en la foto del kit)
+    for (const e of extras) {
+        e.position.set(-W / 2 - 9, 0, 9);
+        e.rotation.y = 0.75;
+        scene.add(e);
+    }
+
     // Cámara: vista 3/4 desde adelante y un poco arriba
     const box = new THREE.Box3().setFromObject(pivot);
+    for (const e of extras) box.union(new THREE.Box3().setFromObject(e));
     const center = box.getCenter(new THREE.Vector3());
     const radius = box.getBoundingSphere(new THREE.Sphere()).radius;
     camera.position.copy(center).add(new THREE.Vector3(0.85, 0.32, 0.42).normalize().multiplyScalar(radius * 3));
@@ -319,7 +380,7 @@ export function createStarlinkScene(container: HTMLElement, modelo: ModeloAntena
         camera.aspect = w / h;
         const halfV = THREE.MathUtils.degToRad(camera.fov / 2);
         const halfH = Math.atan(Math.tan(halfV) * camera.aspect);
-        const dist = (radius * 0.95) / Math.sin(Math.min(halfV, halfH));
+        const dist = (radius * 0.8) / Math.sin(Math.min(halfV, halfH));
         const dir = camera.position.clone().sub(controls.target).normalize();
         camera.position.copy(controls.target).add(dir.multiplyScalar(dist));
         camera.updateProjectionMatrix();

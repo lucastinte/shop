@@ -82,6 +82,8 @@ export const HERO_BANNERS: HeroBanner[] = [
 
 export interface Comparativa {
   id: string;
+  /** Nombre corto para la pestaña */
+  tab: string;
   kicker: string;
   title: string;
   /** Frase corta de para quién es */
@@ -90,65 +92,103 @@ export interface Comparativa {
   query: string;
   /** Link de video (YouTube, TikTok, Instagram o .mp4). Vacío = no se muestra */
   video?: string;
-  destacado?: boolean;
-  /** Muestra la antena en 3D */
-  modelo3d?: 'mini' | 'v4';
+  /** Antena en 3D: mini, minix (Mini + Router Mini) o v4 */
+  modelo3d?: 'mini' | 'minix' | 'v4';
+  /** Mismas etiquetas en todas las opciones: se usan también en la tabla para comparar */
   datos: { label: string; valor: string }[];
+  /** Qué trae la caja (opcional) */
+  incluye?: string[];
 }
 
 /**
- * Sección "¿Cuál te conviene?" de la portada. Editá los textos acá.
- * Para sumar un video, pegá el link en `video`.
+ * Sección "¿Cuál te conviene?" de la portada: pestañas + tabla para comparar.
+ * Editá los textos acá. Para sumar un video, pegá el link en `video`.
  */
 export const COMPARATIVA: Comparativa[] = [
   {
-    id: 'car-pack-mini-x',
-    kicker: 'Car Pack',
-    title: 'Starlink Mini X',
-    ideal: 'Para viajar: liviana, se enchufa al 12 V del auto y tiene el WiFi incorporado.',
-    query: 'car pack',
-    video: '',
-    destacado: true,
-    modelo3d: 'mini',
-    datos: [
-      { label: 'Tamaño', valor: '29,9 × 25,9 × 3,9 cm · 1,1 kg' },
-      { label: 'Router WiFi', valor: 'Incorporado en la antena' },
-      { label: 'Consumo', valor: '25 a 40 W' },
-      { label: 'En el auto', valor: 'Directo al 12 V con su adaptador' },
-      { label: 'Ideal para', valor: 'Ruta, camioneta, camping' },
-    ],
-  },
-  {
-    id: 'car-pack-v4',
-    kicker: 'Car Pack',
-    title: 'Starlink V4',
-    ideal: 'Más antena y más alcance de WiFi: para casa de campo, obra o vehículo grande.',
-    query: 'car pack',
-    video: '',
-    modelo3d: 'v4',
-    datos: [
-      { label: 'Tamaño', valor: '59,4 × 38,3 × 4 cm · 2,9 kg' },
-      { label: 'Router WiFi', valor: 'Aparte (viene incluido)' },
-      { label: 'Consumo', valor: '75 a 100 W' },
-      { label: 'En el auto', valor: 'Con su adaptador, necesita más batería' },
-      { label: 'Ideal para', valor: 'Varios equipos conectados a la vez' },
-    ],
-  },
-  {
-    id: 'solo-mini',
+    id: 'mini',
+    tab: 'Mini',
     kicker: 'Solo la antena',
     title: 'Starlink Mini',
-    ideal: 'Si la vas a usar en casa o con power bank. El kit del auto lo podés sumar después.',
+    ideal: 'Entra en una mochila y trae el WiFi adentro. Funciona con cargador de pared, power bank o el 12 V del auto.',
     query: 'mini',
     video: '',
     modelo3d: 'mini',
     datos: [
-      { label: 'Tamaño', valor: '29,9 × 25,9 × 3,9 cm · 1,1 kg' },
-      { label: 'Router WiFi', valor: 'Incorporado en la antena' },
+      { label: 'Velocidad', valor: 'Hasta 300 Mbps' },
+      { label: 'WiFi', valor: 'WiFi 5 en la antena' },
+      { label: 'Cobertura', valor: 'Hasta 112 m²' },
+      { label: 'Dispositivos', valor: 'Hasta 128' },
+      { label: 'Alimentación', valor: '12 a 48 V · USB‑C 100 W' },
       { label: 'Consumo', valor: '25 a 40 W' },
-      { label: 'Alimentación', valor: 'Cargador de pared o USB‑C (100 W)' },
-      { label: 'Ideal para', valor: 'Casa, trabajo, viajes en micro' },
+      { label: 'Tamaño', valor: '29,9 × 25,9 × 3,9 cm · 1,1 kg' },
+      { label: 'Ideal para', valor: 'Viajes, mochila, trabajo' },
     ],
+  },
+  {
+    id: 'mini-x',
+    tab: 'Mini X',
+    kicker: 'Mini + Router Mini',
+    title: 'Starlink Mini X',
+    ideal: 'La antena Mini con un Router Mini aparte: el doble de cobertura de WiFi para la casa y las escapadas.',
+    query: 'mini x',
+    video: '',
+    modelo3d: 'minix',
+    datos: [
+      { label: 'Velocidad', valor: 'Hasta 300 Mbps' },
+      { label: 'WiFi', valor: 'En la antena + Router Mini' },
+      { label: 'Cobertura', valor: 'Hasta 232 m²' },
+      { label: 'Dispositivos', valor: 'Hasta 128' },
+      { label: 'Alimentación', valor: '220 V (12 V con cable aparte)' },
+      { label: 'Consumo', valor: '25 a 40 W' },
+      { label: 'Tamaño', valor: '29,9 × 25,9 × 3,9 cm · 1,1 kg' },
+      { label: 'Ideal para', valor: 'Casa y escapadas' },
+    ],
+    incluye: [
+      'Antena Mini con WiFi integrado', 'Pie', 'Adaptador de tubo y soporte plano', 'Router Mini',
+      'Soporte y fuente del Router Mini', 'Fuente de alimentación', 'Cable de 15 m',
+    ],
+  },
+  {
+    id: 'car-pack',
+    tab: 'Car Pack',
+    kicker: 'Para el auto',
+    title: 'Car Pack',
+    ideal: 'La Mini lista para la ruta: se enchufa al 12 V del vehículo y tiene el WiFi incorporado.',
+    query: 'car pack',
+    video: '',
+    modelo3d: 'mini',
+    datos: [
+      { label: 'Velocidad', valor: 'Hasta 300 Mbps' },
+      { label: 'WiFi', valor: 'WiFi 5 en la antena' },
+      { label: 'Cobertura', valor: 'Hasta 112 m²' },
+      { label: 'Dispositivos', valor: 'Hasta 128' },
+      { label: 'Alimentación', valor: '12 V del auto con su adaptador' },
+      { label: 'Consumo', valor: '25 a 40 W' },
+      { label: 'Tamaño', valor: '29,9 × 25,9 × 3,9 cm · 1,1 kg' },
+      { label: 'Ideal para', valor: 'Ruta, camioneta, camping' },
+    ],
+  },
+  {
+    id: 'v4',
+    tab: 'V4',
+    kicker: 'Estándar',
+    title: 'Starlink V4',
+    ideal: 'La antena grande con Router WiFi 6: más velocidad y más alcance para el hogar o el campo.',
+    query: 'v4',
+    video: '',
+    modelo3d: 'v4',
+    datos: [
+      { label: 'Velocidad', valor: 'Hasta 400 Mbps' },
+      { label: 'WiFi', valor: 'Router 3 WiFi 6 (incluido)' },
+      { label: 'Cobertura', valor: 'Hasta 297 m²' },
+      { label: 'Dispositivos', valor: 'Hasta 235' },
+      { label: 'Alimentación', valor: '220 V' },
+      { label: 'Consumo', valor: '75 a 100 W' },
+      { label: 'Tamaño', valor: '59,4 × 38,3 × 4 cm · 2,9 kg' },
+      { label: 'Ideal para', valor: 'Hogar, campo, varios equipos' },
+    ],
+    incluye: ['Antena Estándar V4', 'Pie', 'Router 3 WiFi 6', 'Cable Starlink de 15 m', 'Cable AC de 1,5 m', 'Fuente 220 V'],
   },
 ];
 

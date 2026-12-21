@@ -217,34 +217,114 @@ export function createStarlinkScene(container: HTMLElement, modelo: ModeloAntena
         return g;
     }
 
-    /** Cable USB‑C de 15 m enrollado: vueltas apiladas, abrojo y las dos puntas arriba */
+    /**
+     * Cable USB‑C de 15 m enrollado (como en la foto: vueltas apiladas y un poco ovaladas),
+     * el abrojo que abraza el rollo y los dos extremos saliendo por arriba: la ficha USB‑C
+     * (alargada, con la punta de metal y una lucecita) y el conector redondo (anillos de
+     * goma y la punta de metal).
+     */
     function buildCableCoil() {
         const g = new THREE.Group();
-        const TUBE = 0.42;
-        for (let i = 0; i < 6; i++) {
-            const loop = new THREE.Mesh(new THREE.TorusGeometry(5.2 + (i % 2) * 0.15, TUBE, 14, 64), accMat);
+        const TUBE = 0.42, R = 5.2, OVAL = 0.78, TURNS = 7, STEP = TUBE * 1.75;
+        for (let i = 0; i < TURNS; i++) {
+            const loop = new THREE.Mesh(new THREE.TorusGeometry(R + (i % 2) * 0.12, TUBE, 14, 72), accMat);
             loop.rotation.x = Math.PI / 2;
-            loop.scale.set(1, 0.78, 1); // un poco ovalado
-            loop.position.y = TUBE + i * TUBE * 1.75;
+            loop.scale.set(1, OVAL, 1);
+            loop.position.y = TUBE + i * STEP;
             loop.castShadow = true;
             g.add(loop);
         }
-        const top = TUBE + 5 * TUBE * 1.75 + TUBE;
-        const strap = new THREE.Mesh(new THREE.BoxGeometry(2.4, top + 0.3, 1.4), strapMat);
-        strap.position.set(5.3, (top + 0.3) / 2, 0);
+        const top = TUBE + (TURNS - 1) * STEP + TUBE;
+
+        // Abrojo: banda que abraza el rollo en un costado
+        const band = new THREE.Shape([
+            new THREE.Vector2(R - TUBE - 0.25, -0.05), new THREE.Vector2(R + TUBE + 0.25, -0.05),
+            new THREE.Vector2(R + TUBE + 0.25, top + 0.25), new THREE.Vector2(R - TUBE - 0.25, top + 0.25),
+        ]);
+        band.holes.push(new THREE.Path([
+            new THREE.Vector2(R - TUBE, 0), new THREE.Vector2(R + TUBE, 0),
+            new THREE.Vector2(R + TUBE, top), new THREE.Vector2(R - TUBE, top),
+        ]));
+        const strapGeo = new THREE.ExtrudeGeometry(band, { depth: 2.6, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 1 });
+        strapGeo.translate(0, 0, -1.3);
+        const strap = new THREE.Mesh(strapGeo, strapMat);
+        strap.castShadow = true;
         g.add(strap);
-        // Puntas: USB‑C y conector redondo apoyados arriba del rollo
-        const plugC = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.55, 0.9), accMat);
-        plugC.position.set(-1.2, top + 0.2, -0.9);
-        plugC.rotation.y = 0.3;
-        g.add(plugC);
-        const plugBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 3.2, 20), accMat);
-        plugBarrel.rotation.z = Math.PI / 2;
-        plugBarrel.rotation.y = 0.15;
-        plugBarrel.position.set(-0.9, top + 0.35, 0.6);
-        g.add(plugBarrel);
+
+        // Extremos: un tramo de cable que sube del rollo hasta cada ficha
+        const tail = (from: THREE.Vector3, mid: THREE.Vector3, to: THREE.Vector3) => {
+            const curve = new THREE.CatmullRomCurve3([from, mid, to]);
+            const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, TUBE * 0.92, 12), accMat);
+            m.castShadow = true;
+            g.add(m);
+        };
+        const ya = top + 0.55;
+        // Ficha USB‑C: cuerpo alargado y chato, punta de metal y lucecita
+        const cGroup = new THREE.Group();
+        cGroup.position.set(-1.4, ya, -1.3);
+        cGroup.rotation.set(0, 0.35, 0.12);
+        g.add(cGroup);
+        const cBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 3.6, 6, 16), accMat);
+        cBody.rotation.z = Math.PI / 2;
+        cBody.scale.set(1, 1, 0.62);
+        cBody.castShadow = true;
+        cGroup.add(cBody);
+        const cTip = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.62, 4, 12), chrome);
+        cTip.rotation.z = Math.PI / 2;
+        cTip.scale.set(1, 1, 0.45);
+        cTip.position.x = -2.55;
+        cGroup.add(cTip);
+        const cLed = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), new THREE.MeshBasicMaterial({ color: 0x9aa0a8 }));
+        cLed.position.set(-0.6, 0.33, 0);
+        cGroup.add(cLed);
+        tail(V(R * 0.2, top - TUBE, -R * OVAL + 0.2), V(1.2, ya - 0.2, -2.6), cGroup.position.clone().add(V(2.2, 0, -0.6)));
+
+        // Conector redondo: anillos de goma, cuerpo y punta de metal
+        const bGroup = new THREE.Group();
+        bGroup.position.set(-0.6, ya + 0.1, 0.9);
+        bGroup.rotation.set(0, -0.2, 0.08);
+        g.add(bGroup);
+        const bBody = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 2.2, 20), accMat);
+        bBody.rotation.z = Math.PI / 2;
+        bBody.castShadow = true;
+        bGroup.add(bBody);
+        for (let i = 0; i < 4; i++) {
+            const rib = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.16, 24), accMat);
+            rib.rotation.z = Math.PI / 2;
+            rib.position.x = 0.5 + i * 0.36;
+            bGroup.add(rib);
+        }
+        const bMetal = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 1.2, 20), chrome);
+        bMetal.rotation.z = Math.PI / 2;
+        bMetal.position.x = -1.65;
+        bGroup.add(bMetal);
+        const bHole = new THREE.Mesh(new THREE.CircleGeometry(0.16, 16), dark);
+        bHole.rotation.y = -Math.PI / 2;
+        bHole.position.x = -2.26;
+        bGroup.add(bHole);
+        tail(V(R * 0.35, top - TUBE, R * OVAL - 0.3), V(2.4, ya - 0.1, 1.8), bGroup.position.clone().add(V(2.2, 0, 0.3)));
+
         g.userData.place = [-W / 2 - 7, 6, 0.2];
         return g;
+    }
+
+    /** Sólido cerrado a partir de caras planas (polígonos convexos), con normales hacia afuera */
+    function solid(faces: THREE.Vector3[][], center: THREE.Vector3, mat: THREE.Material) {
+        const pos: number[] = [];
+        const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), n = new THREE.Vector3(), m = new THREE.Vector3();
+        for (const f of faces) for (let i = 1; i < f.length - 1; i++) {
+            const p0 = f[0], p1 = f[i], p2 = f[i + 1];
+            n.crossVectors(e1.subVectors(p1, p0), e2.subVectors(p2, p0));
+            m.copy(p0).add(p1).add(p2).divideScalar(3).sub(center);
+            for (const pt of n.dot(m) >= 0 ? [p0, p1, p2] : [p0, p2, p1]) pos.push(pt.x, pt.y, pt.z);
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.computeVertexNormals();
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        return mesh;
     }
 
     /** Logo de los routers: dos círculos finos (uno corrido), punto al centro y dos puntitos */
@@ -306,37 +386,75 @@ export function createStarlinkScene(container: HTMLElement, modelo: ModeloAntena
     }
 
     /**
-     * Router Mini: placa blanca vertical (13 × 8,2 × 1,5 cm) con el logo de círculos
-     * y una luz abajo a la izquierda, sobre un pie de chapa doblado en "L" hacia atrás.
+     * Router Mini (Mini X): placa blanca vertical de 13 × 8,2 cm que de costado es una cuña
+     * (fina arriba, gruesa abajo). Frente plano con el logo y la luz; atrás las esquinas
+     * de abajo cortadas en diagonal y un panel oscuro con el enchufe y dos puertos de red.
+     * Se para sobre una chapa doblada que va por el piso hacia atrás y sube en la punta.
      */
     function buildRouterMini() {
-        const RW = 8.2, RH = 13, RD = 1.5;
+        const RW = 8.2, RH = 13, D0 = 3.0, D1 = 1.0, CUT = 1.3, CUT_H = RH * 0.32;
         const g = new THREE.Group();
         const body = new THREE.Group();
-        body.rotation.x = THREE.MathUtils.degToRad(-8); // apenas reclinado
-        body.position.set(0, 0.35, 0.6);
+        body.position.set(0, 0.28, 0);
         g.add(body);
-        const shellGeo = new THREE.ExtrudeGeometry(roundedRect(RW - 0.4, RH - 0.4, 0.55, RH / 2), {
-            depth: RD - 0.4, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.2, bevelSegments: 3, curveSegments: 10,
-        });
-        shellGeo.translate(0, 0, -(RD - 0.2));
-        const shell = new THREE.Mesh(shellGeo, front);
-        shell.castShadow = true;
-        body.add(shell);
+        const zBack = (y: number) => -(D0 - (D0 - D1) * (y / RH));
+        // Frente (rectángulo) y dorso (hexágono con las esquinas de abajo cortadas)
+        const fBL = V(-RW / 2, 0, 0), fBR = V(RW / 2, 0, 0), fTR = V(RW / 2, RH, 0), fTL = V(-RW / 2, RH, 0);
+        const bx = RW / 2 - 0.35;
+        const bTL = V(-bx, RH, zBack(RH)), bTR = V(bx, RH, zBack(RH));
+        const bR = V(bx, CUT_H, zBack(CUT_H)), bL = V(-bx, CUT_H, zBack(CUT_H));
+        const bBR = V(bx - CUT, 0, zBack(0)), bBL = V(-bx + CUT, 0, zBack(0));
+        const faces = [
+            [fBL, fBR, fTR, fTL],             // frente
+            [bTL, bTR, bR, bBR, bBL, bL],     // dorso
+            [fTL, fTR, bTR, bTL],             // arriba
+            [fBL, bBL, bBR, fBR],             // abajo
+            [fTR, fBR, bR, bTR], [fBR, bBR, bR],   // costado derecho + bisel
+            [fTL, bTL, bL, fBL], [fBL, bL, bBL],   // costado izquierdo + bisel
+        ];
+        body.add(solid(faces, V(0, RH / 2, -D0 / 2), back));
         addLogo(body, 0, RH * 0.6, 1);
         const led = new THREE.Mesh(new THREE.CircleGeometry(0.12, 16), new THREE.MeshBasicMaterial({ color: 0xffffff }));
         led.position.set(-RW / 2 + 1.1, 1.3, 0.012);
         body.add(led);
-        // Pie: chapa en "L" que sale de abajo hacia atrás y sube un poco al final
-        const plate = (w: number, len: number) => new THREE.Mesh(new THREE.BoxGeometry(w, 0.22, len), hingeMat);
-        const foot = plate(RW * 0.82, 6.5);
-        foot.position.set(0, 0.11, -2.6);
-        foot.castShadow = true;
-        g.add(foot);
-        const tab = plate(RW * 0.82, 1.6);
-        tab.rotation.x = THREE.MathUtils.degToRad(-55);
-        tab.position.set(0, 0.7, -6.15);
-        g.add(tab);
+
+        // Panel de conexiones en el dorso inclinado: enchufe redondo y dos puertos de red
+        const slope = Math.atan((D0 - D1) / RH);
+        const panel = new THREE.Group();
+        panel.position.set(0, 1.25, zBack(1.25) - 0.015);
+        panel.rotation.set(slope, Math.PI, 0);
+        body.add(panel);
+        const pBg = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.7), new THREE.MeshStandardMaterial({ color: 0xe4e6ea, roughness: 0.7 }));
+        panel.add(pBg);
+        const jackRim = new THREE.Mesh(new THREE.CircleGeometry(0.42, 20), dark);
+        jackRim.position.set(-1.9, 0, 0.005);
+        panel.add(jackRim);
+        const jack = new THREE.Mesh(new THREE.CircleGeometry(0.16, 16), chrome);
+        jack.position.set(-1.9, 0, 0.01);
+        panel.add(jack);
+        for (const x of [0, 1.6]) {
+            const rj = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.0), dark);
+            rj.position.set(x, -0.05, 0.005);
+            panel.add(rj);
+        }
+
+        // Pie de chapa: base por el piso con dos agujeros y la punta que sube atrás
+        const PW = RW * 0.78, BASE = 6.8, TH = 0.2;
+        const base = new THREE.Mesh(new THREE.BoxGeometry(PW, TH, BASE), hingeMat);
+        base.position.set(0, TH / 2, 0.4 - BASE / 2);
+        base.castShadow = true;
+        g.add(base);
+        for (const x of [-PW / 2 + 0.9, PW / 2 - 0.9]) {
+            const hole = new THREE.Mesh(new THREE.CircleGeometry(0.28, 16), dark);
+            hole.rotation.x = -Math.PI / 2;
+            hole.position.set(x, TH + 0.01, -0.6);
+            g.add(hole);
+        }
+        const lip = new THREE.Mesh(new THREE.BoxGeometry(PW, TH, 2.0), hingeMat);
+        lip.rotation.x = THREE.MathUtils.degToRad(-62);
+        lip.position.set(0, 0.85, 0.4 - BASE - 0.4);
+        lip.castShadow = true;
+        g.add(lip);
         return g;
     }
 

@@ -438,23 +438,45 @@ export function createStarlinkScene(container: HTMLElement, modelo: ModeloAntena
             panel.add(rj);
         }
 
-        // Pie de chapa: base por el piso con dos agujeros y la punta que sube atrás
-        const PW = RW * 0.78, BASE = 6.8, TH = 0.2;
-        const base = new THREE.Mesh(new THREE.BoxGeometry(PW, TH, BASE), hingeMat);
-        base.position.set(0, TH / 2, 0.4 - BASE / 2);
+        // Pie de chapa (según la foto de la pieza suelta): base plana en el piso con una
+        // ventana grande y las esquinas de atrás cortadas; el router se para en el borde de
+        // adelante, sostenido por una pestaña; atrás la chapa sube en una lengüeta en
+        // trapecio, apenas inclinada, con dos agujeros.
+        const PW = RW + 0.6, TH = 0.18, FRONT = 0.5, BACK = 7.6, CH = 1.2;
+        const V2 = (x: number, y: number) => new THREE.Vector2(x, y);
+        // En el dibujo: x = ancho, y = hacia atrás (y = −z del mundo)
+        const baseShape = new THREE.Shape([
+            V2(-PW / 2, -FRONT), V2(PW / 2, -FRONT), V2(PW / 2, BACK - CH), V2(PW / 2 - CH, BACK),
+            V2(-PW / 2 + CH, BACK), V2(-PW / 2, BACK - CH),
+        ]);
+        baseShape.holes.push(new THREE.Path([
+            V2(-PW / 2 + 0.85, 1.1), V2(PW / 2 - 0.85, 1.1), V2(PW / 2 - 0.85, BACK - CH - 0.2),
+            V2(PW / 2 - CH - 0.55, BACK - 0.85), V2(-PW / 2 + CH + 0.55, BACK - 0.85), V2(-PW / 2 + 0.85, BACK - CH - 0.2),
+        ]));
+        const baseGeo = new THREE.ExtrudeGeometry(baseShape, { depth: TH, bevelEnabled: false });
+        const base = new THREE.Mesh(baseGeo, hingeMat);
+        base.rotation.x = -Math.PI / 2; // queda en el piso; el espesor apunta hacia arriba
         base.castShadow = true;
+        base.receiveShadow = true;
         g.add(base);
-        for (const x of [-PW / 2 + 0.9, PW / 2 - 0.9]) {
-            const hole = new THREE.Mesh(new THREE.CircleGeometry(0.28, 16), dark);
-            hole.rotation.x = -Math.PI / 2;
-            hole.position.set(x, TH + 0.01, -0.6);
-            g.add(hole);
+        // Pestaña que sostiene el router por detrás
+        const clip = new THREE.Mesh(new THREE.BoxGeometry(RW * 0.55, 1.3, TH), hingeMat);
+        clip.position.set(0, 0.65, -D0 - 0.15);
+        clip.castShadow = true;
+        g.add(clip);
+        // Lengüeta de atrás en trapecio, con dos agujeros
+        const TW0 = PW - CH * 2, TW1 = TW0 - 1.0, TAB = 2.4;
+        const tabShape = new THREE.Shape([V2(-TW0 / 2, 0), V2(TW0 / 2, 0), V2(TW1 / 2, TAB), V2(-TW1 / 2, TAB)]);
+        for (const x of [-TW1 / 2 + 0.75, TW1 / 2 - 0.75]) {
+            const h = new THREE.Path();
+            h.absarc(x, TAB - 0.75, 0.3, 0, Math.PI * 2, false);
+            tabShape.holes.push(h);
         }
-        const lip = new THREE.Mesh(new THREE.BoxGeometry(PW, TH, 2.0), hingeMat);
-        lip.rotation.x = THREE.MathUtils.degToRad(-62);
-        lip.position.set(0, 0.85, 0.4 - BASE - 0.4);
-        lip.castShadow = true;
-        g.add(lip);
+        const tab = new THREE.Mesh(new THREE.ExtrudeGeometry(tabShape, { depth: TH, bevelEnabled: false, curveSegments: 16 }), hingeMat);
+        tab.position.set(0, 0, -BACK);
+        tab.rotation.x = THREE.MathUtils.degToRad(-14); // apenas inclinada hacia atrás
+        tab.castShadow = true;
+        g.add(tab);
         return g;
     }
 
